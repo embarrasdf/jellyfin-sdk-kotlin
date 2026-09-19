@@ -37,8 +37,16 @@
 
 ---
 
-The Kotlin SDK for Jellyfin implements the Jellyfin API to easily access servers. It is currently available
-for the JVM and Android. Developer documentation is available at [kotlin-sdk.jellyfin.org].
+The Kotlin SDK for Jellyfin implements the Jellyfin API to easily access servers. It is a Kotlin Multiplatform
+library available for the JVM, Android, iOS, JavaScript (Kotlin/JS) and WebAssembly (Kotlin/Wasm). Developer
+documentation is available at [kotlin-sdk.jellyfin.org].
+
+On the JVM and Android the default HTTP client is backed by [okhttp] (`jellyfin-api-okhttp`). On the other targets
+it is backed by [Ktor] (`jellyfin-api-ktor`), which can also be used on the JVM. A custom `ApiClientFactory` can be
+supplied through `JellyfinOptions` on any platform.
+
+[okhttp]: https://square.github.io/okhttp/
+[Ktor]: https://ktor.io/
 
 [kotlin-sdk.jellyfin.org]: https://kotlin-sdk.jellyfin.org/guide/getting-started.html
 
