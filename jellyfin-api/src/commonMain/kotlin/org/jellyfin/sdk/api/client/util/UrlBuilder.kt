@@ -4,8 +4,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.jellyfin.sdk.api.client.exception.MissingPathVariableException
 import org.jellyfin.sdk.api.client.util.UrlBuilder.buildPath
 import org.jellyfin.sdk.model.DateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import org.jellyfin.sdk.model.serializer.toDateTimeString
 
 public object UrlBuilder {
 	private const val TOKEN_SEPARATOR: Char = '/'
@@ -49,10 +48,7 @@ public object UrlBuilder {
 					// Add values
 					for (value in values) {
 						val stringValue = when (value) {
-							is DateTime -> value
-								.atZone(ZoneId.systemDefault())
-								.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-
+							is DateTime -> value.toDateTimeString()
 							else -> value.toString()
 						}
 

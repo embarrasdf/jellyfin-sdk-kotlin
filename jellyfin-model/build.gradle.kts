@@ -29,6 +29,7 @@ kotlin {
 			kotlin.srcDir("src/commonMain/kotlin-generated")
 
 			dependencies {
+				api(libs.kotlinx.datetime)
 				implementation(libs.kotlinx.serialization.json)
 			}
 		}
