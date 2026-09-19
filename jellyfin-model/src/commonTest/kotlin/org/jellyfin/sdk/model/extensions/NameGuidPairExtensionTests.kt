@@ -3,11 +3,11 @@ package org.jellyfin.sdk.model.extensions
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import org.jellyfin.sdk.model.api.NameGuidPair
-import java.util.UUID
+import kotlin.uuid.Uuid
 
-class PairExtensionTestsJvm : FunSpec({
+class NameGuidPairExtensionTests : FunSpec({
 	test("NameGuidPair to Pair") {
-		val uuid = UUID.randomUUID()
+		val uuid = Uuid.random()
 
 		NameGuidPair(id = uuid, name = "name").toPair() shouldBe Pair(uuid, "name")
 		NameGuidPair(id = uuid, name = null).toPair() shouldBe Pair(uuid, null)
@@ -15,7 +15,7 @@ class PairExtensionTestsJvm : FunSpec({
 	}
 
 	test("Pair to NameGuidPair") {
-		val uuid = UUID.randomUUID()
+		val uuid = Uuid.random()
 
 		Pair(uuid, "name").toNameGuidPair() shouldBe NameGuidPair(id = uuid, name = "name")
 		Pair(uuid, null).toNameGuidPair() shouldBe NameGuidPair(id = uuid, name = null)
