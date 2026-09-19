@@ -1,6 +1,5 @@
 package org.jellyfin.sdk.api.client.util
 
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.jellyfin.sdk.api.client.exception.MissingPathVariableException
 import org.jellyfin.sdk.api.client.util.UrlBuilder.buildPath
 import org.jellyfin.sdk.model.DateTime
@@ -22,40 +21,42 @@ public object UrlBuilder {
 		queryParameters: Map<String, Any?> = mapOf(),
 		ignorePathParameters: Boolean = false,
 	): String {
-		val url = baseUrl.toHttpUrl()
-		return url.newBuilder().apply {
-			// Replace path variables
-			val (path, pathQuerystring) = buildPath(
-				pathTemplate,
-				pathParameters,
-				ignorePathParameters
-			).extractQuerystring()
+		// Replace path variables
+		val (path, pathQuerystring) = buildPath(
+			pathTemplate,
+			pathParameters,
+			ignorePathParameters
+		).extractQuerystring()
 
-			// Assign path making sure to remove duplicated slashes between the base and appended path
-			encodedPath("${url.encodedPath.trimEnd('/')}/${path.trimStart('/')}")
-			encodedQuery(pathQuerystring)
+		// Assign path making sure to remove duplicated slashes between the base and appended path
+		val fullPath = "${baseUrl.trimEnd(TOKEN_SEPARATOR)}$TOKEN_SEPARATOR${path.trimStart(TOKEN_SEPARATOR)}"
+			.encodePathComponent()
 
-			// Append query parameters
-			queryParameters
-				.filterNot { it.value == null }
-				.map { (key, rawValue) ->
-					// Determine values
-					val values = when (rawValue) {
-						is Collection<*> -> rawValue
-						else -> listOfNotNull(rawValue)
-					}
+		// Collect the query string from the path template and the query parameters
+		val queryParts = mutableListOf<String>()
+		if (!pathQuerystring.isNullOrEmpty()) queryParts += pathQuerystring
 
-					// Add values
-					for (value in values) {
-						val stringValue = when (value) {
-							is DateTime -> value.toDateTimeString()
-							else -> value.toString()
-						}
-
-						addQueryParameter(key, stringValue)
-					}
+		queryParameters
+			.filterNot { it.value == null }
+			.forEach { (key, rawValue) ->
+				// Determine values
+				val values = when (rawValue) {
+					is Collection<*> -> rawValue
+					else -> listOfNotNull(rawValue)
 				}
-		}.build().toString()
+
+				// Add values
+				for (value in values) {
+					val stringValue = when (value) {
+						is DateTime -> value.toDateTimeString()
+						else -> value.toString()
+					}
+
+					queryParts += "${key.encodeURLQueryComponent()}=${stringValue.encodeURLQueryComponent()}"
+				}
+			}
+
+		return if (queryParts.isEmpty()) fullPath else "$fullPath?${queryParts.joinToString("&")}"
 	}
 
 	public fun buildPath(

@@ -37,12 +37,6 @@ kotlin {
 			}
 		}
 
-		val jvmMain by getting {
-			dependencies {
-				implementation(libs.okhttp)
-			}
-		}
-
 		val commonTest by getting {
 			dependencies {
 				implementation(libs.kotlinx.coroutines)
