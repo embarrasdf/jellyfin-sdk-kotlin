@@ -161,7 +161,7 @@ public class RecommendedServerDiscovery constructor(
 	public suspend fun discover(
 		servers: Collection<String>,
 		minimumScore: RecommendedServerInfoScore,
-	): Collection<RecommendedServerInfo> = withContext(Dispatchers.IO) {
+	): Collection<RecommendedServerInfo> = withContext(Dispatchers.Default) {
 		val semaphore = Semaphore(MAX_SIMULTANEOUS_RETRIEVALS)
 
 		servers

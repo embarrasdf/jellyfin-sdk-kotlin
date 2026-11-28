@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
@@ -44,6 +45,24 @@ kotlin {
 		}
 	}
 
+	iosArm64()
+	iosSimulatorArm64()
+
+	js {
+		browser {
+			testTask { enabled = false }
+		}
+		nodejs()
+	}
+
+	@OptIn(ExperimentalWasmDsl::class)
+	wasmJs {
+		browser {
+			testTask { enabled = false }
+		}
+		nodejs()
+	}
+
 	jvmToolchain(21)
 
 	applyDefaultHierarchyTemplate()
@@ -58,21 +77,26 @@ kotlin {
 		val commonMain by getting {
 			dependencies {
 				api(projects.jellyfinApi)
-				api(projects.jellyfinApiOkhttp)
 				api(projects.jellyfinModel)
 
 				implementation(libs.kotlinx.coroutines)
+				implementation(libs.kotlinx.datetime)
 				implementation(libs.kotlinx.serialization.json)
-
-				implementation(libs.okhttp)
 
 				// Logging
 				implementation(libs.kotlin.logging)
 			}
 		}
 
+		// JVM and Android share the okhttp client as their default HTTP implementation.
 		val jvmCommonMain by creating {
 			dependsOn(commonMain)
+
+			dependencies {
+				api(projects.jellyfinApiOkhttp)
+
+				implementation(libs.okhttp)
+			}
 		}
 
 		val jvmMain by getting {
@@ -81,6 +105,23 @@ kotlin {
 
 		val androidMain by getting {
 			dependsOn(jvmCommonMain)
+		}
+
+		// Apple and web targets use the multiplatform Ktor client as their default HTTP implementation.
+		val nonJvmMain by creating {
+			dependsOn(commonMain)
+
+			dependencies {
+				api(projects.jellyfinApiKtor)
+			}
+		}
+
+		val nativeMain by getting {
+			dependsOn(nonJvmMain)
+		}
+
+		val webMain by getting {
+			dependsOn(nonJvmMain)
 		}
 
 		val commonTest by getting {

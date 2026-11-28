@@ -5,7 +5,7 @@ import io.kotest.matchers.shouldBe
 import org.jellyfin.sdk.model.api.GeneralCommand
 import org.jellyfin.sdk.model.api.GeneralCommandMessage
 import org.jellyfin.sdk.model.api.GeneralCommandType
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 class GeneralCommandMessageExtensionTests : FunSpec({
 	val dataArguments = mapOf(
@@ -14,10 +14,10 @@ class GeneralCommandMessageExtensionTests : FunSpec({
 		"TimeoutMs" to "4000"
 	)
 	val message = GeneralCommandMessage(
-		messageId = UUID.randomUUID(),
+		messageId = Uuid.random(),
 		data = GeneralCommand(
 			name = GeneralCommandType.DISPLAY_MESSAGE,
-			controllingUserId = UUID.randomUUID(),
+			controllingUserId = Uuid.random(),
 			arguments = dataArguments,
 		),
 	)

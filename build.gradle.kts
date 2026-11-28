@@ -74,5 +74,6 @@ dependencies {
 	dokka(project(":jellyfin-core"))
 	dokka(project(":jellyfin-api"))
 	dokka(project(":jellyfin-api-okhttp"))
+	dokka(project(":jellyfin-api-ktor"))
 	dokka(project(":jellyfin-model"))
 }

@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
@@ -9,10 +10,30 @@ plugins {
 
 kotlin {
 	explicitApi()
+	applyDefaultHierarchyTemplate()
+
 	jvm {
 		compilerOptions {
 			jvmTarget = JvmTarget.JVM_1_8
 		}
+	}
+
+	iosArm64()
+	iosSimulatorArm64()
+
+	js {
+		browser {
+			testTask { enabled = false }
+		}
+		nodejs()
+	}
+
+	@OptIn(ExperimentalWasmDsl::class)
+	wasmJs {
+		browser {
+			testTask { enabled = false }
+		}
+		nodejs()
 	}
 
 	jvmToolchain(21)
@@ -34,12 +55,6 @@ kotlin {
 				implementation(libs.kotlinx.serialization.json)
 
 				implementation(libs.kotlin.logging)
-			}
-		}
-
-		val jvmMain by getting {
-			dependencies {
-				implementation(libs.okhttp)
 			}
 		}
 
