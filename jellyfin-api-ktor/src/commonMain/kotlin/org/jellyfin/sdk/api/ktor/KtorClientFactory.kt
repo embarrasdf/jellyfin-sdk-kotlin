@@ -9,6 +9,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.websocket.WebSockets
 import kotlinx.coroutines.CoroutineScope
 import kotlin.concurrent.Volatile
+import kotlin.jvm.JvmOverloads
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.ApiClientFactory
 import org.jellyfin.sdk.api.client.HttpClientOptions
@@ -67,6 +68,7 @@ public class KtorClientFactory private constructor(
 	 * install additional plugins or change the defaults. It can not select an engine: use the `KtorClientFactory`
 	 * function accepting an [HttpClientEngineFactory], or the constructor accepting an [HttpClientEngine] instead.
 	 */
+	@JvmOverloads
 	public constructor(
 		configure: HttpClientConfig<*>.() -> Unit = {},
 	) : this(
@@ -85,6 +87,7 @@ public class KtorClientFactory private constructor(
 	 *
 	 * The [configure] block is applied to the [HttpClient] after the defaults from this factory.
 	 */
+	@JvmOverloads
 	public constructor(
 		engine: HttpClientEngine,
 		configure: HttpClientConfig<*>.() -> Unit = {},
@@ -211,6 +214,7 @@ public class KtorClientFactory private constructor(
  * The [configure] block is applied to the [HttpClient] after the defaults from the factory, and can be used to
  * configure the engine with `engine { }`.
  */
+@JvmOverloads
 public fun <T : HttpClientEngineConfig> KtorClientFactory(
 	engineFactory: HttpClientEngineFactory<T>,
 	configure: HttpClientConfig<T>.() -> Unit = {},
