@@ -66,10 +66,10 @@ class KtorClientFactoryTests : FunSpec({
 
 		requests shouldHaveSize 2
 		requests[0].url.toString() shouldBe "https://jellyfin.example/System/Info"
-		requests[0].headers[HttpHeaders.Authorization] shouldBe
-			"""MediaBrowser Client="TestClient", Version="1.0.0", DeviceId="device-1", Device="Device-device-1", Token="token-1""""
-		requests[1].headers[HttpHeaders.Authorization] shouldBe
-			"""MediaBrowser Client="TestClient", Version="1.0.0", DeviceId="device-2", Device="Device-device-2", Token="token-2""""
+		requests[0].headers[HttpHeaders.Authorization] shouldBe "MediaBrowser " +
+			"""Client="TestClient", Version="1.0.0", DeviceId="device-1", Device="Device-device-1", Token="token-1""""
+		requests[1].headers[HttpHeaders.Authorization] shouldBe "MediaBrowser " +
+			"""Client="TestClient", Version="1.0.0", DeviceId="device-2", Device="Device-device-2", Token="token-2""""
 	}
 
 	test("Authorization header follows updates to the ApiClient") {
