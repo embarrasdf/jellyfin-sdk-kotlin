@@ -5,6 +5,9 @@ import io.ktor.client.HttpClient
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.pluginOrNull
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.headers
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -37,6 +40,12 @@ private val logger = KotlinLogging.logger {}
 
 /**
  * A multiplatform [ApiClient] implementation backed by a Ktor [HttpClient].
+ *
+ * The [client] can be shared between many [KtorApiClient] instances: the base URL, access token, [ClientInfo] and
+ * [DeviceInfo] are stored in this instance and sent as headers with each request. The timeouts from
+ * [httpClientOptions] are applied per request when the [HttpTimeout] plugin is installed on the [client].
+ *
+ * This class does not own the [client] and never closes it. Use [KtorClientFactory] to create instances.
  */
 @Suppress("LongParameterList")
 public class KtorApiClient(
@@ -62,6 +71,8 @@ public class KtorApiClient(
 	}
 
 	override val webSocket: SocketApi by _webSocket
+
+	private val hasTimeoutPlugin by lazy { client.pluginOrNull(HttpTimeout) != null }
 
 	override fun update(baseUrl: String?, accessToken: String?, clientInfo: ClientInfo, deviceInfo: DeviceInfo) {
 		this.baseUrl = baseUrl
@@ -102,6 +113,14 @@ public class KtorApiClient(
 		try {
 			val response = client.request(url) {
 				this.method = method.toKtorMethod()
+
+				if (hasTimeoutPlugin) {
+					timeout {
+						requestTimeoutMillis = httpClientOptions.requestTimeout.inWholeMilliseconds
+						connectTimeoutMillis = httpClientOptions.connectTimeout.inWholeMilliseconds
+						socketTimeoutMillis = httpClientOptions.socketTimeout.inWholeMilliseconds
+					}
+				}
 
 				headers {
 					append(HttpHeaders.Accept, HEADER_ACCEPT)

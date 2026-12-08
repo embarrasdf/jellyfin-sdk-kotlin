@@ -1,9 +1,11 @@
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
 	alias(libs.plugins.kotlin.multiplatform)
 	alias(libs.plugins.dokka)
+	alias(libs.plugins.android.library)
 }
 
 kotlin {
@@ -13,6 +15,23 @@ kotlin {
 	jvm {
 		compilerOptions {
 			jvmTarget = JvmTarget.JVM_1_8
+		}
+	}
+
+	android {
+		namespace = "org.jellyfin.sdk.api.ktor"
+		compileSdk = libs.versions.android.sdk.compile.get().toInt()
+		minSdk = libs.versions.android.sdk.min.get().toInt()
+
+		compilerOptions {
+			jvmTarget = JvmTarget.JVM_1_8
+		}
+
+		withHostTest {}
+
+		lint {
+			lintConfig = file("$rootDir/android-lint.xml")
+			abortOnError = false
 		}
 	}
 
@@ -63,6 +82,13 @@ kotlin {
 			}
 		}
 
+		// Android uses the OkHttp engine, matching the okhttp based default client of jellyfin-core on Android
+		val androidMain by getting {
+			dependencies {
+				implementation(libs.ktor.client.okhttp)
+			}
+		}
+
 		val iosMain by getting {
 			dependencies {
 				implementation(libs.ktor.client.darwin)
@@ -81,10 +107,18 @@ kotlin {
 				implementation(libs.kotlinx.coroutines.test)
 				implementation(libs.kotest.framework.engine)
 				implementation(libs.kotest.assertions)
+				implementation(libs.ktor.client.mock)
 			}
 		}
 
 		val jvmTest by getting {
+			dependencies {
+				implementation(libs.slf4j.simple)
+				implementation(libs.kotest.runner.junit5)
+			}
+		}
+
+		val androidHostTest by getting {
 			dependencies {
 				implementation(libs.slf4j.simple)
 				implementation(libs.kotest.runner.junit5)
@@ -102,5 +136,12 @@ enablePublishing {
 
 	publications.withType<MavenPublication> {
 		artifact(javadocJar)
+	}
+}
+
+// Kotest uses inline functions built for JVM 11
+listOf("compileTestKotlinJvm", "compileAndroidHostTest").forEach { name ->
+	tasks.named<KotlinCompile>(name) {
+		compilerOptions.jvmTarget = JvmTarget.JVM_11
 	}
 }

@@ -170,6 +170,9 @@ dependencies.signature(libs.gummybears.api19) {
 	}
 }
 
-tasks.named<KotlinCompile>("compileTestKotlinJvm") {
-	compilerOptions.jvmTarget = JvmTarget.JVM_11
+// Kotest uses inline functions built for JVM 11
+listOf("compileTestKotlinJvm", "compileAndroidHostTest").forEach { name ->
+	tasks.named<KotlinCompile>(name) {
+		compilerOptions.jvmTarget = JvmTarget.JVM_11
+	}
 }

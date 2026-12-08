@@ -42,8 +42,8 @@ library available for the JVM, Android, iOS, JavaScript (Kotlin/JS) and WebAssem
 documentation is available at [kotlin-sdk.jellyfin.org].
 
 On the JVM and Android the default HTTP client is backed by [okhttp] (`jellyfin-api-okhttp`). On the other targets
-it is backed by [Ktor] (`jellyfin-api-ktor`), which can also be used on the JVM. A custom `ApiClientFactory` can be
-supplied through `JellyfinOptions` on any platform.
+it is backed by [Ktor] (`jellyfin-api-ktor`), which can also be used on the JVM and Android. A custom
+`ApiClientFactory` can be supplied through `JellyfinOptions` on any platform.
 
 [okhttp]: https://square.github.io/okhttp/
 [Ktor]: https://ktor.io/
