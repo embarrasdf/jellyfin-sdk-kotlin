@@ -1,5 +1,6 @@
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
 	alias(libs.plugins.kotlin.multiplatform)
@@ -81,6 +82,7 @@ kotlin {
 				implementation(libs.kotlinx.coroutines.test)
 				implementation(libs.kotest.framework.engine)
 				implementation(libs.kotest.assertions)
+				implementation(libs.ktor.client.mock)
 			}
 		}
 
@@ -103,4 +105,9 @@ enablePublishing {
 	publications.withType<MavenPublication> {
 		artifact(javadocJar)
 	}
+}
+
+// Kotest uses inline functions built for JVM 11
+tasks.named<KotlinCompile>("compileTestKotlinJvm") {
+	compilerOptions.jvmTarget = JvmTarget.JVM_11
 }
