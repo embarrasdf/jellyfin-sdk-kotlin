@@ -1,0 +1,23 @@
+name: Check sync app
+on:
+  push:
+    branches: [claude/project-thread-fovowt]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    steps:
+      - id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.UPSTREAM_SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.UPSTREAM_SYNC_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+      - run: |
+          echo "app: $SLUG"
+          gh api installation/repositories --jq '.repositories[]|[.full_name, (.permissions|tostring)]|@tsv'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          SLUG: ${{ steps.token.outputs.app-slug }}
