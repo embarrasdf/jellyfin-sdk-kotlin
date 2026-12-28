@@ -22,3 +22,12 @@ pluginManagement {
 		google()
 	}
 }
+
+// Dependencies only used by this fork
+dependencyResolutionManagement {
+	versionCatalogs {
+		create("forkLibs") {
+			from(files("gradle/fork.versions.toml"))
+		}
+	}
+}

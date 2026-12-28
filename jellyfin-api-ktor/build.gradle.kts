@@ -4,7 +4,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
 	alias(libs.plugins.kotlin.multiplatform)
-	alias(libs.plugins.ksp)
+	alias(forkLibs.plugins.ksp)
 	alias(libs.plugins.kotest)
 	alias(libs.plugins.dokka)
 	alias(libs.plugins.android.library)
@@ -73,7 +73,7 @@ kotlin {
 				implementation(libs.kotlinx.serialization.json)
 
 				// The HttpClient and its configuration are part of the public API
-				api(libs.ktor.client.core)
+				api(forkLibs.ktor.client.core)
 
 				implementation(libs.kotlin.logging)
 			}
@@ -88,7 +88,7 @@ kotlin {
 			dependsOn(jvmCommonMain)
 
 			dependencies {
-				implementation(libs.ktor.client.cio)
+				implementation(forkLibs.ktor.client.cio)
 			}
 		}
 
@@ -97,19 +97,19 @@ kotlin {
 			dependsOn(jvmCommonMain)
 
 			dependencies {
-				implementation(libs.ktor.client.okhttp)
+				implementation(forkLibs.ktor.client.okhttp)
 			}
 		}
 
 		val iosMain by getting {
 			dependencies {
-				implementation(libs.ktor.client.darwin)
+				implementation(forkLibs.ktor.client.darwin)
 			}
 		}
 
 		val webMain by getting {
 			dependencies {
-				implementation(libs.ktor.client.js)
+				implementation(forkLibs.ktor.client.js)
 			}
 		}
 
@@ -119,7 +119,7 @@ kotlin {
 				implementation(libs.kotlinx.coroutines.test)
 				implementation(libs.kotest.framework.engine)
 				implementation(libs.kotest.assertions)
-				implementation(libs.ktor.client.mock)
+				implementation(forkLibs.ktor.client.mock)
 			}
 		}
 
@@ -127,8 +127,9 @@ kotlin {
 			dependencies {
 				implementation(libs.slf4j.simple)
 				implementation(libs.kotest.runner.junit5)
-				implementation(libs.okhttp.mockwebserver)
-				implementation(libs.okhttp.tls)
+				// Versioned with upstream's okhttp
+				implementation("com.squareup.okhttp3:mockwebserver3:${libs.versions.okhttp.get()}")
+				implementation("com.squareup.okhttp3:okhttp-tls:${libs.versions.okhttp.get()}")
 				implementation(projects.jellyfinApiOkhttp)
 			}
 		}
