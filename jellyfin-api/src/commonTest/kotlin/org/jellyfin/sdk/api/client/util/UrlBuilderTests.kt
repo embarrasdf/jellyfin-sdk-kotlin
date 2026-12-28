@@ -221,4 +221,19 @@ class UrlBuilderTests : FunSpec({
 			ignorePathParameters = true,
 		) shouldBe "${baseUrl}%7Bfoo%7D/%7Bfoo/%7Bbar"
 	}
+
+	test("buildUrl encodes characters outside the basic multilingual plane") {
+		UrlBuilder.buildUrl(
+			baseUrl = "https://demo.jellyfin.org",
+			pathTemplate = "/test/{name}",
+			pathParameters = mapOf("name" to "\uD83D\uDE00"),
+			queryParameters = mapOf("q" to "a \uD83D\uDE00"),
+		) shouldBe "https://demo.jellyfin.org/test/%F0%9F%98%80?q=a%20%F0%9F%98%80"
+	}
+
+	test("buildUrl fails on an invalid base url") {
+		shouldThrow<IllegalArgumentException> { UrlBuilder.buildUrl("demo.jellyfin.org", "/test") }
+		shouldThrow<IllegalArgumentException> { UrlBuilder.buildUrl("ftp://demo.jellyfin.org", "/test") }
+		shouldThrow<IllegalArgumentException> { UrlBuilder.buildUrl("https:///", "/test") }
+	}
 })

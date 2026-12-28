@@ -9,10 +9,12 @@ public object UrlBuilder {
 	private const val TOKEN_SEPARATOR: Char = '/'
 	private const val TOKEN_BRACKET_OPEN: Char = '{'
 	private const val TOKEN_BRACKET_CLOSE: Char = '}'
+	private val BASE_URL_REGEX = Regex("^https?://[^/?#\\s]+", RegexOption.IGNORE_CASE)
 
 	/**
 	 * Create a complete url based on the [baseUrl] and given parameters.
 	 * Uses [buildPath] to create the path from the [pathTemplate] and [pathParameters].
+	 * @throws IllegalArgumentException if [baseUrl] is not an http or https URL.
 	 */
 	public fun buildUrl(
 		baseUrl: String,
@@ -21,6 +23,8 @@ public object UrlBuilder {
 		queryParameters: Map<String, Any?> = mapOf(),
 		ignorePathParameters: Boolean = false,
 	): String {
+		require(BASE_URL_REGEX.containsMatchIn(baseUrl)) { "Expected an http or https URL with a host but got $baseUrl" }
+
 		// Replace path variables
 		val (path, pathQuerystring) = buildPath(
 			pathTemplate,

@@ -17,6 +17,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.util.toMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.HttpClientOptions
@@ -25,6 +26,7 @@ import org.jellyfin.sdk.api.client.RawResponse
 import org.jellyfin.sdk.api.client.exception.ApiClientException
 import org.jellyfin.sdk.api.client.exception.InvalidContentException
 import org.jellyfin.sdk.api.client.exception.InvalidStatusException
+import org.jellyfin.sdk.api.client.exception.SecureConnectionException
 import org.jellyfin.sdk.api.client.exception.TimeoutException
 import org.jellyfin.sdk.api.client.util.ApiSerializer
 import org.jellyfin.sdk.api.client.util.AuthorizationHeaderBuilder
@@ -155,9 +157,29 @@ public class KtorApiClient(
 		} catch (err: ApiClientException) {
 			// Pass through exceptions thrown above (e.g. InvalidStatusException)
 			throw err
-		} catch (@Suppress("TooGenericExceptionCaught") err: Exception) {
+		} catch (err: CancellationException) {
+			throw err
+		} catch (@Suppress("TooGenericExceptionCaught") err: Throwable) {
+			// The JS engine reports failed requests as kotlin.Error, so this can't be limited to Exception
+			throw mapFailure(err)
+		}
+	}
+
+	private fun mapFailure(err: Throwable): Throwable = when (err.getConnectionFailure()) {
+		ConnectionFailure.Unreachable -> {
+			logger.debug(err) { "Connection failed" }
+			TimeoutException("Connection failed", err)
+		}
+
+		ConnectionFailure.Insecure -> {
+			logger.error(err) { "Unknown SSL error occurred" }
+			SecureConnectionException("Unknown SSL error occurred", err)
+		}
+
+		null -> {
 			logger.error(err) { "Unknown error occurred!" }
-			throw ApiClientException("Unknown error occurred!", err)
+			// Do not wrap fatal errors
+			if (err is Exception) ApiClientException("Unknown error occurred!", err) else err
 		}
 	}
 

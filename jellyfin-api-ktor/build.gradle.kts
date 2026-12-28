@@ -4,6 +4,8 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
 	alias(libs.plugins.kotlin.multiplatform)
+	alias(libs.plugins.ksp)
+	alias(libs.plugins.kotest)
 	alias(libs.plugins.dokka)
 	alias(libs.plugins.android.library)
 }
@@ -70,13 +72,21 @@ kotlin {
 				implementation(libs.kotlinx.coroutines)
 				implementation(libs.kotlinx.serialization.json)
 
-				implementation(libs.ktor.client.core)
+				// The HttpClient and its configuration are part of the public API
+				api(libs.ktor.client.core)
 
 				implementation(libs.kotlin.logging)
 			}
 		}
 
+		// JVM and Android engines throw the same exceptions
+		val jvmCommonMain by creating {
+			dependsOn(commonMain)
+		}
+
 		val jvmMain by getting {
+			dependsOn(jvmCommonMain)
+
 			dependencies {
 				implementation(libs.ktor.client.cio)
 			}
@@ -84,6 +94,8 @@ kotlin {
 
 		// Android uses the OkHttp engine, matching the okhttp based default client of jellyfin-core on Android
 		val androidMain by getting {
+			dependsOn(jvmCommonMain)
+
 			dependencies {
 				implementation(libs.ktor.client.okhttp)
 			}
@@ -115,6 +127,9 @@ kotlin {
 			dependencies {
 				implementation(libs.slf4j.simple)
 				implementation(libs.kotest.runner.junit5)
+				implementation(libs.okhttp.mockwebserver)
+				implementation(libs.okhttp.tls)
+				implementation(projects.jellyfinApiOkhttp)
 			}
 		}
 

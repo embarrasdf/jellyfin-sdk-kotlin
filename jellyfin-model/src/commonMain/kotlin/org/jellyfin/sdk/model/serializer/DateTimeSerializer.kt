@@ -1,6 +1,5 @@
 package org.jellyfin.sdk.model.serializer
 
-import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format.DateTimeComponents
@@ -15,6 +14,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import org.jellyfin.sdk.model.DateTime
+import kotlin.time.Instant
 
 /**
  * The value returned by [toDateTime] when a date time string can not be parsed. The Jellyfin server

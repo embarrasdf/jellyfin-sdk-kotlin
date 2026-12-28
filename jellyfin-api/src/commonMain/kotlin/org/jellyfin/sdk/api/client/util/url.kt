@@ -1,14 +1,13 @@
 package org.jellyfin.sdk.api.client.util
 
 internal fun String.encodeURLPart(): String = buildString {
-	this@encodeURLPart.forEach { char ->
+	this@encodeURLPart.forEachCharacter { character ->
+		val char = character.singleOrNull()
 		when {
+			char == null -> appendPercentEncoded(character)
 			char.isUnreserved() -> append(char)
 			char == ' ' -> append('+')
-			else -> char
-				.toString()
-				.encodeToByteArray()
-				.forEach { byte -> append("%", byte.toUByte().toString(16).uppercase().padStart(2, '0')) }
+			else -> appendPercentEncoded(character)
 		}
 	}
 }
@@ -31,11 +30,12 @@ private const val PATH_DELIMITERS_TO_ENCODE = " \"#<>?`{}|^\\"
  * existing `%XX` escapes, path separators and other legal characters untouched.
  */
 internal fun String.encodePathComponent(): String = buildString {
-	this@encodePathComponent.forEach { char ->
+	this@encodePathComponent.forEachCharacter { character ->
+		val char = character.singleOrNull()
 		when {
-			char == '%' -> append(char)
+			char == null -> appendPercentEncoded(character)
 			char.code in 0x20..0x7E && char !in PATH_DELIMITERS_TO_ENCODE -> append(char)
-			else -> char.percentEncodeTo(this)
+			else -> appendPercentEncoded(character)
 		}
 	}
 }
@@ -46,20 +46,36 @@ internal fun String.encodePathComponent(): String = buildString {
  * meaning of the query (space, `&`, `=`, `+`, `#`, `%`, …) and any non-ASCII bytes are encoded.
  */
 internal fun String.encodeURLQueryComponent(): String = buildString {
-	this@encodeURLQueryComponent.forEach { char ->
+	this@encodeURLQueryComponent.forEachCharacter { character ->
+		val char = character.singleOrNull()
 		when {
+			char == null -> appendPercentEncoded(character)
 			char.isUnreserved() -> append(char)
 			char in QUERY_ALLOWED_DELIMITERS -> append(char)
-			else -> char.percentEncodeTo(this)
+			else -> appendPercentEncoded(character)
 		}
 	}
 }
 
 private val QUERY_ALLOWED_DELIMITERS = arrayOf('!', '$', '\'', '(', ')', '*', ',', ';', ':', '@', '/', '?')
 
-private fun Char.percentEncodeTo(builder: StringBuilder) {
-	toString().encodeToByteArray().forEach { byte ->
-		builder.append("%", byte.toUByte().toString(16).uppercase().padStart(2, '0'))
+/**
+ * Invoke [action] for each character, keeping surrogate pairs (like emoji) together. Encoding the halves of a pair
+ * separately would replace both with a question mark.
+ */
+private inline fun String.forEachCharacter(action: (character: String) -> Unit) {
+	var index = 0
+	while (index < length) {
+		val isPair = this[index].isHighSurrogate() && getOrNull(index + 1)?.isLowSurrogate() == true
+		val end = index + if (isPair) 2 else 1
+		action(substring(index, end))
+		index = end
+	}
+}
+
+private fun StringBuilder.appendPercentEncoded(value: String) {
+	value.encodeToByteArray().forEach { byte ->
+		append("%", byte.toUByte().toString(16).uppercase().padStart(2, '0'))
 	}
 }
 
