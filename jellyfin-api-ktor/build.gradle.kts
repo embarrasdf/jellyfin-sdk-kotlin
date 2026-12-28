@@ -7,6 +7,7 @@ plugins {
 	alias(libs.plugins.ksp)
 	alias(libs.plugins.kotest)
 	alias(libs.plugins.dokka)
+	alias(libs.plugins.android.library)
 }
 
 kotlin {
@@ -16,6 +17,23 @@ kotlin {
 	jvm {
 		compilerOptions {
 			jvmTarget = JvmTarget.JVM_1_8
+		}
+	}
+
+	android {
+		namespace = "org.jellyfin.sdk.api.ktor"
+		compileSdk = libs.versions.android.sdk.compile.get().toInt()
+		minSdk = libs.versions.android.sdk.min.get().toInt()
+
+		compilerOptions {
+			jvmTarget = JvmTarget.JVM_1_8
+		}
+
+		withHostTest {}
+
+		lint {
+			lintConfig = file("$rootDir/android-lint.xml")
+			abortOnError = false
 		}
 	}
 
@@ -61,9 +79,25 @@ kotlin {
 			}
 		}
 
+		// JVM and Android engines throw the same exceptions
+		val jvmCommonMain by creating {
+			dependsOn(commonMain)
+		}
+
 		val jvmMain by getting {
+			dependsOn(jvmCommonMain)
+
 			dependencies {
 				implementation(libs.ktor.client.cio)
+			}
+		}
+
+		// Android uses the OkHttp engine, matching the okhttp based default client of jellyfin-core on Android
+		val androidMain by getting {
+			dependsOn(jvmCommonMain)
+
+			dependencies {
+				implementation(libs.ktor.client.okhttp)
 			}
 		}
 
@@ -98,6 +132,13 @@ kotlin {
 				implementation(projects.jellyfinApiOkhttp)
 			}
 		}
+
+		val androidHostTest by getting {
+			dependencies {
+				implementation(libs.slf4j.simple)
+				implementation(libs.kotest.runner.junit5)
+			}
+		}
 	}
 }
 
@@ -113,6 +154,9 @@ enablePublishing {
 	}
 }
 
-tasks.named<KotlinCompile>("compileTestKotlinJvm") {
-	compilerOptions.jvmTarget = JvmTarget.JVM_11
+// Kotest uses inline functions built for JVM 11
+listOf("compileTestKotlinJvm", "compileAndroidHostTest").forEach { name ->
+	tasks.named<KotlinCompile>(name) {
+		compilerOptions.jvmTarget = JvmTarget.JVM_11
+	}
 }

@@ -10,13 +10,26 @@ public final class org/jellyfin/sdk/api/ktor/KtorApiClient : org/jellyfin/sdk/ap
 	public fun update (Ljava/lang/String;Ljava/lang/String;Lorg/jellyfin/sdk/model/ClientInfo;Lorg/jellyfin/sdk/model/DeviceInfo;)V
 }
 
-public final class org/jellyfin/sdk/api/ktor/KtorClientFactory : org/jellyfin/sdk/api/client/ApiClientFactory, org/jellyfin/sdk/api/sockets/SocketConnectionFactory {
+public final class org/jellyfin/sdk/api/ktor/KtorClientFactory : java/lang/AutoCloseable, org/jellyfin/sdk/api/client/ApiClientFactory, org/jellyfin/sdk/api/sockets/SocketConnectionFactory {
 	public fun <init> ()V
+	public fun <init> (Lio/ktor/client/HttpClient;)V
+	public synthetic fun <init> (Lio/ktor/client/HttpClient;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lio/ktor/client/engine/HttpClientEngine;)V
+	public fun <init> (Lio/ktor/client/engine/HttpClientEngine;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lio/ktor/client/engine/HttpClientEngine;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
 	public fun create (Ljava/lang/String;Ljava/lang/String;Lorg/jellyfin/sdk/model/ClientInfo;Lorg/jellyfin/sdk/model/DeviceInfo;Lorg/jellyfin/sdk/api/client/HttpClientOptions;Lorg/jellyfin/sdk/api/sockets/SocketConnectionFactory;)Lorg/jellyfin/sdk/api/client/ApiClient;
 	public fun create (Lorg/jellyfin/sdk/api/client/HttpClientOptions;Lkotlinx/coroutines/CoroutineScope;)Lorg/jellyfin/sdk/api/sockets/SocketConnection;
 	public final fun createClient (Lorg/jellyfin/sdk/api/client/HttpClientOptions;)Lio/ktor/client/HttpClient;
+	public final fun getClient (Lorg/jellyfin/sdk/api/client/HttpClientOptions;)Lio/ktor/client/HttpClient;
+}
+
+public final class org/jellyfin/sdk/api/ktor/KtorClientFactoryKt {
+	public static final fun KtorClientFactory (Lio/ktor/client/engine/HttpClientEngineFactory;)Lorg/jellyfin/sdk/api/ktor/KtorClientFactory;
+	public static final fun KtorClientFactory (Lio/ktor/client/engine/HttpClientEngineFactory;Lkotlin/jvm/functions/Function1;)Lorg/jellyfin/sdk/api/ktor/KtorClientFactory;
+	public static synthetic fun KtorClientFactory$default (Lio/ktor/client/engine/HttpClientEngineFactory;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/jellyfin/sdk/api/ktor/KtorClientFactory;
 }
 
 public final class org/jellyfin/sdk/api/ktor/KtorSocketConnection : org/jellyfin/sdk/api/sockets/SocketConnection {

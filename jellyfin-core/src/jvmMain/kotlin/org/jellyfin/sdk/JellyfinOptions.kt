@@ -15,11 +15,11 @@ public actual data class JellyfinOptions(
 	public actual val minimumServerVersion: ServerVersion,
 ) {
 	public actual class Builder {
-		public var clientInfo: ClientInfo? = null
-		public var deviceInfo: DeviceInfo? = null
-		public var apiClientFactory: ApiClientFactory? = null
-		public var socketConnectionFactory: SocketConnectionFactory? = null
-		public var minimumServerVersion: ServerVersion = Jellyfin.minimumVersion
+		public actual var clientInfo: ClientInfo? = null
+		public actual var deviceInfo: DeviceInfo? = null
+		public actual var apiClientFactory: ApiClientFactory? = null
+		public actual var socketConnectionFactory: SocketConnectionFactory? = null
+		public actual var minimumServerVersion: ServerVersion = Jellyfin.minimumVersion
 
 		private val defaultClientFactory by lazy { OkHttpFactory() }
 

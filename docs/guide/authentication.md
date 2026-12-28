@@ -27,17 +27,29 @@ Change the token in an existing API client instance like so:
 api.update(accessToken = "02a7174a4d1843448b6d177d8288efd0")
 ```
 
+## Authentication operations
+
+All authentication related operations, including password login and Quick Connect, are available in the
+`authenticationApi`. The examples below use these imports:
+
+```kotlin
+import org.jellyfin.sdk.api.client.exception.InvalidStatusException
+import org.jellyfin.sdk.api.client.extensions.authenticateUserByName
+import org.jellyfin.sdk.api.client.extensions.authenticateWithQuickConnect
+import org.jellyfin.sdk.api.client.extensions.authenticationApi
+```
+
 ## Password login
 
-The password login is the easiest method to implement. Use the `authenticateUserByName` method in the userApi with a
-username and password combination to get an access token. The server responds with an HTTP 401 status code when the
+The password login is the easiest method to implement. Use the `authenticateUserByName` method in the `authenticationApi`
+with a username and password combination to get an access token. The server responds with an HTTP 401 status code when the
 credentials are invalid, otherwise it contains the authentication result with user information.
 
 ```kotlin
 val api = jellyfin.createApi(/* .. */)
 
 try {
-	val authenticationResult by api.userApi.authenticateUserByName(
+	val authenticationResult by api.authenticationApi.authenticateUserByName(
 		username = "demo",
 		password = "",
 	)
@@ -70,24 +82,25 @@ the new one.
 The Quick Connect functionality may be disabled by a server. In those cases the server responds with an HTTP 401
 response. You can check if QuickConnect is enabled first or deal with it when trying to use it.
 
-To start a Quick Connect session you need to request a Quick Connect code with the initiateQuickConnect function. This
-returns a state object which can be updated by calling the getQuickConnectState method.
+To start a Quick Connect session you need to request a Quick Connect code with the `initiateQuickConnect` function in the
+`authenticationApi`. This returns a state object which can be updated by calling the `getQuickConnectState` function.
 
 ```kotlin
 val api = jellyfin.createApi(/* .. */)
 
 // Check if Quick Connect is enabled (this is optional)
-val enabled by api.quickConnectApi.getQuickConnectEnabled()
+val enabled by api.authenticationApi.getQuickConnectEnabled()
 if (!enabled) println("QuickConnect is disabled in the server!")
 
 // Create a Quick Connect session and store the state
-try {
-	val quickConnectState by api.quickConnectApi.initiateQuickConnect()
+var quickConnectState = try {
+	api.authenticationApi.initiateQuickConnect().content
 } catch (err: InvalidStatusException) {
 	if (err.status == 401) {
 		// Quick Connect is disabled
 		println("QuickConnect is disabled in the server!")
 	}
+	return
 }
 ```
 
@@ -104,16 +117,16 @@ recommend updating every 5 seconds.
 
 ```kotlin
 // Update the Quick Connect session state
-quickConnectState = api.quickConnectApi.getQuickConnectState(
+quickConnectState = api.authenticationApi.getQuickConnectState(
 	secret = quickConnectState.secret,
-)
+).content
 ```
 
 Eventually the `authenticated` value will change to `true`. This means the user authorized your app. You can now use the
-secret to get an access token in the user api.
+secret to get an access token with the `authenticationApi`.
 
 ```kotlin
-val authenticationResult by api.userApi.authenticateWithQuickConnect(
+val authenticationResult by api.authenticationApi.authenticateWithQuickConnect(
 	secret = quickConnectState.secret,
 )
 
@@ -130,3 +143,23 @@ So in summary:
 2. Show the `code` to the user
 3. Update the state every 5 seconds or manually
 4. Request an access token when `authenticated` is true
+
+## Multiple users and sessions
+
+Each signed in user needs its own API client instance, because the access token and device information are stored per
+API client. The server allows only one session per device ID: signing in with a device ID that already has a session
+ends that session. Generate a unique device ID for each session (and store it together with the access token) and pass
+it when creating the API client:
+
+```kotlin
+val api = jellyfin.createApi(
+	baseUrl = server.baseUrl,
+	accessToken = session.accessToken,
+	deviceInfo = DeviceInfo(id = session.deviceId, name = "My device"),
+)
+```
+
+API clients created by the same `Jellyfin` instance share the HTTP client (and connection pool) of its
+`ApiClientFactory`, so creating one API client per session is cheap. See
+[sharing a Ktor client](./getting-started.md#sharing-a-ktor-client) for a setup that shares a single Ktor `HttpClient`
+between all sessions.
