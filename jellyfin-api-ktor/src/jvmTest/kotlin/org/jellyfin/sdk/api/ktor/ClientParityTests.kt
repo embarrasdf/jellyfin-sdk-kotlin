@@ -33,6 +33,7 @@ import org.jellyfin.sdk.api.sockets.SocketConnection
 import org.jellyfin.sdk.api.sockets.SocketConnectionFactory
 import org.jellyfin.sdk.model.ClientInfo
 import org.jellyfin.sdk.model.DeviceInfo
+import java.net.InetAddress
 import java.net.ServerSocket
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -102,15 +103,16 @@ class ClientParityTests : FunSpec({
 		}
 
 		test("$name reports untrusted certificates as insecure") {
-			val certificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
+			// Uses an address because localhost can also resolve to ::1, where the server doesn't listen
+			val certificate = HeldCertificate.Builder().addSubjectAlternativeName("127.0.0.1").build()
 			val certificates = HandshakeCertificates.Builder().heldCertificate(certificate).build()
 
 			MockWebServer().use { server ->
 				server.useHttps(certificates.sslSocketFactory())
-				server.start()
+				server.start(InetAddress.getByName("127.0.0.1"), 0)
 
 				shouldThrow<SecureConnectionException> {
-					createApi("https://localhost:${server.port}").request(HttpMethod.GET, "/test")
+					createApi("https://127.0.0.1:${server.port}").request(HttpMethod.GET, "/test")
 				}
 			}
 		}
