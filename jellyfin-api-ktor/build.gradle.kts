@@ -54,7 +54,8 @@ kotlin {
 				implementation(libs.kotlinx.coroutines)
 				implementation(libs.kotlinx.serialization.json)
 
-				implementation(libs.ktor.client.core)
+				// The HttpClient and its configuration are part of the public API
+				api(libs.ktor.client.core)
 
 				implementation(libs.kotlin.logging)
 			}
@@ -84,6 +85,7 @@ kotlin {
 				implementation(libs.kotlinx.coroutines.test)
 				implementation(libs.kotest.framework.engine)
 				implementation(libs.kotest.assertions)
+				implementation(libs.ktor.client.mock)
 			}
 		}
 
@@ -91,6 +93,9 @@ kotlin {
 			dependencies {
 				implementation(libs.slf4j.simple)
 				implementation(libs.kotest.runner.junit5)
+				implementation(libs.okhttp.mockwebserver)
+				implementation(libs.okhttp.tls)
+				implementation(projects.jellyfinApiOkhttp)
 			}
 		}
 	}
