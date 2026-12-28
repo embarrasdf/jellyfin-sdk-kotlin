@@ -90,7 +90,7 @@ public class DefaultSocketApi(
 	/**
 	 * Supervisor scope used for coroutines launched as part of the WebSocket connection.
 	 */
-	private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+	private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
 	/**
 	 * Instance of the actual socket connection.
@@ -203,7 +203,7 @@ public class DefaultSocketApi(
 		// Send start messages
 		val startJobs = mutableListOf<Job>()
 		for (type in subscriptionTypes) {
-			val currentUsage = _currentSubscriptionTypes.getOrElse(type) { 0 }
+			val currentUsage = _currentSubscriptionTypes.getOrDefault(type, 0)
 			if (currentUsage == 0 && state.value == SocketApiState.Connected) {
 				startJobs += scope.launch { publish(type.createStartMessage(SUBSCRIPTION_PERIOD)) }
 			}
@@ -221,7 +221,7 @@ public class DefaultSocketApi(
 
 			// Send stop messages
 			for (type in subscriptionTypes) {
-				val newUsage = _currentSubscriptionTypes.getOrElse(type) { 0 } - 1
+				val newUsage = _currentSubscriptionTypes.getOrDefault(type, 0) - 1
 				_currentSubscriptionTypes[type] = newUsage
 
 				if (newUsage == 0) publish(type.createStopMessage())

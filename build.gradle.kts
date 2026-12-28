@@ -7,7 +7,7 @@ plugins {
 	alias(libs.plugins.kotest)
 	alias(libs.plugins.nexuspublish)
 	alias(libs.plugins.kotlin.multiplatform) apply false
-	alias(libs.plugins.ksp) apply false
+	alias(forkLibs.plugins.ksp) apply false
 	alias(libs.plugins.android.library) apply false
 }
 

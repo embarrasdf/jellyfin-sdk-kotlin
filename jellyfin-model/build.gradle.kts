@@ -3,7 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
 	alias(libs.plugins.kotlin.multiplatform)
-	alias(libs.plugins.ksp)
+	alias(forkLibs.plugins.ksp)
 	alias(libs.plugins.kotest)
 	alias(libs.plugins.kotlin.serialization)
 	alias(libs.plugins.dokka)
@@ -52,7 +52,7 @@ kotlin {
 			kotlin.srcDir("src/commonMain/kotlin-generated")
 
 			dependencies {
-				api(libs.kotlinx.datetime)
+				api(forkLibs.kotlinx.datetime)
 				implementation(libs.kotlinx.serialization.json)
 			}
 		}
