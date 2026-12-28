@@ -4,6 +4,8 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
 	alias(libs.plugins.kotlin.multiplatform)
+	alias(libs.plugins.ksp)
+	alias(libs.plugins.kotest)
 	alias(libs.plugins.dokka)
 	alias(libs.plugins.animalsniffer)
 }

@@ -18,6 +18,7 @@ kotlinpoet = "2.4.0"
 kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.8.0"
 kotlinx-serialization = "1.13.0"
+ksp = "2.3.16"
 ktor = "3.5.2"
 nexuspublish = "2.0.0"
 okhttp = "5.5.1"
@@ -33,6 +34,7 @@ download = { id = "de.undercouch.download", version.ref = "download" }
 kotest = { id = "io.kotest", version.ref = "kotest" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 nexuspublish = { id = "io.github.gradle-nexus.publish-plugin", version.ref = "nexuspublish" }
 android-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "android-gradle" }
 

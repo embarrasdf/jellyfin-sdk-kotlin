@@ -1,8 +1,11 @@
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
 	alias(libs.plugins.kotlin.multiplatform)
+	alias(libs.plugins.ksp)
+	alias(libs.plugins.kotest)
 	alias(libs.plugins.dokka)
 }
 
@@ -103,4 +106,8 @@ enablePublishing {
 	publications.withType<MavenPublication> {
 		artifact(javadocJar)
 	}
+}
+
+tasks.named<KotlinCompile>("compileTestKotlinJvm") {
+	compilerOptions.jvmTarget = JvmTarget.JVM_11
 }
