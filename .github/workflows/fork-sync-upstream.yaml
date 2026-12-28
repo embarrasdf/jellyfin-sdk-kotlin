@@ -1,0 +1,72 @@
+name: Fork / Sync upstream
+
+on:
+  schedule:
+    - cron: '17 9 * * 1'
+      timezone: America/New_York
+  workflow_dispatch:
+
+concurrency:
+  group: sync-upstream
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  sync:
+    name: Sync
+    runs-on: ubuntu-24.04
+    if: ${{ github.repository_owner == 'embarrasdf' }}
+    env:
+      # Without this, gh opens pull requests in the parent repository
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge upstream
+        id: merge
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          .github/upstream-sync/sync.sh merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Setup Java
+        if: ${{ steps.merge.outputs.changed == 'true' && steps.merge.outputs.conflicts == 'false' }}
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Gradle
+        if: ${{ steps.merge.outputs.changed == 'true' && steps.merge.outputs.conflicts == 'false' }}
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - name: Run apiDump task
+        id: api-dump
+        if: ${{ steps.merge.outputs.changed == 'true' && steps.merge.outputs.conflicts == 'false' }}
+        continue-on-error: true
+        run: ./gradlew apiDump
+      # Created after the build, so that the merged code never runs with access to it.
+      # The workflow's own token can't push upstream's changes to workflow files, or start checks on the pull request.
+      - name: Create app token
+        id: token
+        if: ${{ steps.merge.outputs.changed == 'true' }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.UPSTREAM_SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.UPSTREAM_SYNC_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+      - name: Push and open pull request
+        if: ${{ steps.merge.outputs.changed == 'true' }}
+        run: |
+          gh auth setup-git
+          .github/upstream-sync/sync.sh publish
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          API_DUMP_OUTCOME: ${{ steps.merge.outputs.conflicts == 'true' && 'skipped' || steps.api-dump.outcome }}
