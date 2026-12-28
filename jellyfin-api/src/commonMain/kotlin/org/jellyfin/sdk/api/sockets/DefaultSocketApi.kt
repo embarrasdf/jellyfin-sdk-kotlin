@@ -12,17 +12,17 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -90,7 +90,7 @@ public class DefaultSocketApi(
 	/**
 	 * Supervisor scope used for coroutines launched as part of the WebSocket connection.
 	 */
-	private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+	private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
 	/**
 	 * Instance of the actual socket connection.
@@ -126,54 +126,14 @@ public class DefaultSocketApi(
 	/**
 	 * Flow indicating the current status of the WebSocket connection.
 	 */
-	override val state: StateFlow<SocketApiState> = socketConnection
-		.state
-		.map { connectionState ->
-			when (connectionState) {
-				SocketConnectionState.Connecting -> SocketApiState.Connecting
-				is SocketConnectionState.Disconnected -> SocketApiState.Disconnected(connectionState.error)
-				is SocketConnectionState.Message -> SocketApiState.Connected
-			}
-		}
-		.distinctUntilChanged()
-		.stateIn(scope, SharingStarted.WhileSubscribed(), SocketApiState.Disconnected())
+	override val state: StateFlow<SocketApiState> = socketConnection.state
 
 	/**
-	 * Internal message flow. This implements most of the behavior for connecting, reconnecting, keep alive messages and
+	 * Internal message flow. This implements most of the behavior for connecting, keep alive messages and
 	 * stopping the actual connection.
 	 */
-	private val messages: SharedFlow<OutboundWebSocketMessage> = socketConnection
-		.state
-		.onEach { connectionState ->
-			// Cancel keep alive messaging when connection dropped
-			if (connectionState is SocketConnectionState.Disconnected) keepAliveTicker?.cancel()
-
-			// Automatically reconnect when the socket is closed while subscriptions are active
-			if (_subscriptionCount > 0 && _currentCredentials != null && connectionState is SocketConnectionState.Disconnected && connectionState.error != null) {
-				socketReconnectPolicy.notifyDisconnected()
-
-				val reconnectDelay = socketReconnectPolicy.getReconnectDelay()
-				if (reconnectDelay == null) {
-					logger.warn {
-						"WebSocket connection closed with $_subscriptionCount active subscriptions. " +
-							"Reconnect policy suggests giving up."
-					}
-				} else {
-					logger.debug {
-						"WebSocket connection closed with $_subscriptionCount active subscriptions. " +
-							"Reconnect policy suggests waiting for $reconnectDelay."
-					}
-
-					// Schedule reconnect
-					scope.launch {
-						delay(reconnectDelay)
-						reconnect()
-					}
-				}
-			}
-		}
-		.filterIsInstance<SocketConnectionState.Message>()
-		.map { connectionState -> ApiSerializer.decodeSocketMessage(connectionState.message) }
+	private val messages: SharedFlow<OutboundWebSocketMessage> = socketConnection.messages
+		.map(ApiSerializer::decodeSocketMessage)
 		.filter { message ->
 			when (message) {
 				// Intercept ForceKeepAliveMessage and reset the timer
@@ -196,6 +156,40 @@ public class DefaultSocketApi(
 		}
 		.shareIn(scope, SharingStarted.WhileSubscribed(stopTimeout = 5.seconds))
 
+	init {
+		state
+			.filterIsInstance<SocketApiState.Disconnected>()
+			.onEach { state ->
+				// Cancel keep alive messaging when connection dropped
+				keepAliveTicker?.cancel()
+
+				// Automatically reconnect when the socket is closed while subscriptions are active
+				if (_subscriptionCount > 0 && _currentCredentials != null && state.error != null) {
+					socketReconnectPolicy.notifyDisconnected()
+
+					val reconnectDelay = socketReconnectPolicy.getReconnectDelay()
+					if (reconnectDelay == null) {
+						logger.warn {
+							"WebSocket connection closed with $_subscriptionCount active subscriptions. " +
+								"Reconnect policy suggests giving up."
+						}
+					} else {
+						logger.debug {
+							"WebSocket connection closed with $_subscriptionCount active subscriptions. " +
+								"Reconnect policy suggests waiting for $reconnectDelay."
+						}
+
+						// Schedule reconnect
+						scope.launch {
+							delay(reconnectDelay)
+							reconnect()
+						}
+					}
+				}
+			}
+			.launchIn(scope)
+	}
+
 	/**
 	 * Function to register a subscription used by [subscribe] and [subscribeAll]. Returns a function that when invoked,
 	 * cancels the subscriptions again. The start and stop messages will automatically be sent based on the amount of
@@ -207,23 +201,27 @@ public class DefaultSocketApi(
 		logger.debug { "Subscription count changed to $_subscriptionCount" }
 
 		// Send start messages
+		val startJobs = mutableListOf<Job>()
 		for (type in subscriptionTypes) {
-			val currentUsage = _currentSubscriptionTypes.getOrDefault(type, 0)
-			if (currentUsage == 0 && socketConnection.state.value is SocketConnectionState.Message) {
-				scope.launch { publish(type.createStartMessage(SUBSCRIPTION_PERIOD)) }
+			val currentUsage = _currentSubscriptionTypes.getOrElse(type) { 0 }
+			if (currentUsage == 0 && state.value == SocketApiState.Connected) {
+				startJobs += scope.launch { publish(type.createStartMessage(SUBSCRIPTION_PERIOD)) }
 			}
 			_currentSubscriptionTypes[type] = currentUsage + 1
 		}
 
 		// Return function to be invoked when this subscription ends
 		return suspend {
+			// Let pending start sends finish before unregistering the subscription.
+			startJobs.joinAll()
+
 			// Decrease subscription count
 			_subscriptionCount--
 			logger.info { "Subscription count changed to $_subscriptionCount" }
 
 			// Send stop messages
 			for (type in subscriptionTypes) {
-				val newUsage = _currentSubscriptionTypes.getOrDefault(type, 0) - 1
+				val newUsage = _currentSubscriptionTypes.getOrElse(type) { 0 } - 1
 				_currentSubscriptionTypes[type] = newUsage
 
 				if (newUsage == 0) publish(type.createStopMessage())

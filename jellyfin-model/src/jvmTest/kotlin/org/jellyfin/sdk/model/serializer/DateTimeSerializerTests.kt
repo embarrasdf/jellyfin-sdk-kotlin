@@ -2,11 +2,16 @@ package org.jellyfin.sdk.model.serializer
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.json.Json
-import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.TimeZone
 
+/**
+ * Timezone-sensitive tests for [DateTimeSerializer]. These run on the JVM so the system default
+ * timezone can be controlled via [TimeZone.setDefault], which backs
+ * [kotlinx.datetime.TimeZone.currentSystemDefault] on the JVM.
+ */
 class DateTimeSerializerTests : FunSpec({
 	test("Encodes dates and times (UTC)") {
 		TimeZone.setDefault(TimeZone.getTimeZone(ZoneId.of("UTC")))
@@ -14,7 +19,7 @@ class DateTimeSerializerTests : FunSpec({
 
 		Json.encodeToString(
 			instance,
-			LocalDateTime.of(2021, 6, 30, 1, 33, 7)
+			LocalDateTime(2021, 6, 30, 1, 33, 7)
 		) shouldBe """"2021-06-30T01:33:07Z""""
 	}
 
@@ -24,7 +29,7 @@ class DateTimeSerializerTests : FunSpec({
 
 		Json.encodeToString(
 			instance,
-			LocalDateTime.of(2021, 6, 30, 1, 33, 7)
+			LocalDateTime(2021, 6, 30, 1, 33, 7)
 		) shouldBe """"2021-06-30T01:33:07+01:00""""
 	}
 
@@ -32,7 +37,7 @@ class DateTimeSerializerTests : FunSpec({
 		TimeZone.setDefault(TimeZone.getTimeZone(ZoneId.of("UTC")))
 		val instance = DateTimeSerializer()
 
-		Json.decodeFromString(instance, """"0001-01-01T00:00:00"""") shouldBe LocalDateTime.MIN
+		Json.decodeFromString(instance, """"0001-01-01T00:00:00"""") shouldBe LocalDateTime(1, 1, 1, 0, 0)
 	}
 
 	test("Parses dates and times (UTC)") {
@@ -42,12 +47,12 @@ class DateTimeSerializerTests : FunSpec({
 		Json.decodeFromString(
 			instance,
 			""""2021-06-30T01:33:07Z""""
-		) shouldBe LocalDateTime.of(2021, 6, 30, 1, 33, 7)
+		) shouldBe LocalDateTime(2021, 6, 30, 1, 33, 7)
 
 		Json.decodeFromString(
 			instance,
 			""""2021-06-30T01:33:07.420Z""""
-		) shouldBe LocalDateTime.of(2021, 6, 30, 1, 33, 7, 420000000)
+		) shouldBe LocalDateTime(2021, 6, 30, 1, 33, 7, 420000000)
 	}
 
 	test("Parses dates and times (Offset)") {
@@ -57,16 +62,16 @@ class DateTimeSerializerTests : FunSpec({
 		Json.decodeFromString(
 			instance,
 			""""2021-06-30T01:33:07+01:00""""
-		) shouldBe LocalDateTime.of(2021, 6, 30, 1, 33, 7)
+		) shouldBe LocalDateTime(2021, 6, 30, 1, 33, 7)
 
 		Json.decodeFromString(
 			instance,
 			""""2021-06-30T01:33:07.420+01:00""""
-		) shouldBe LocalDateTime.of(2021, 6, 30, 1, 33, 7, 420000000)
+		) shouldBe LocalDateTime(2021, 6, 30, 1, 33, 7, 420000000)
 
 		Json.decodeFromString(
 			instance,
 			""""2024-07-23T20:25:24.420Z""""
-		) shouldBe LocalDateTime.of(2024, 7, 23, 21, 25, 24, 420000000)
+		) shouldBe LocalDateTime(2024, 7, 23, 21, 25, 24, 420000000)
 	}
 })

@@ -1,7 +1,10 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
 	alias(libs.plugins.kotlin.multiplatform)
+	alias(libs.plugins.ksp)
+	alias(libs.plugins.kotest)
 	alias(libs.plugins.kotlin.serialization)
 	alias(libs.plugins.dokka)
 	alias(libs.plugins.animalsniffer)
@@ -9,11 +12,31 @@ plugins {
 
 kotlin {
 	explicitApi()
+	applyDefaultHierarchyTemplate()
 
 	jvm {
 		compilerOptions {
 			jvmTarget = JvmTarget.JVM_1_8
 		}
+	}
+
+	iosArm64()
+	iosSimulatorArm64()
+
+	js {
+		browser {
+			// Browser tests require a headless browser; specs are executed on nodejs and the JVM.
+			testTask { enabled = false }
+		}
+		nodejs()
+	}
+
+	@OptIn(ExperimentalWasmDsl::class)
+	wasmJs {
+		browser {
+			testTask { enabled = false }
+		}
+		nodejs()
 	}
 
 	jvmToolchain(21)
@@ -29,6 +52,7 @@ kotlin {
 			kotlin.srcDir("src/commonMain/kotlin-generated")
 
 			dependencies {
+				api(libs.kotlinx.datetime)
 				implementation(libs.kotlinx.serialization.json)
 			}
 		}

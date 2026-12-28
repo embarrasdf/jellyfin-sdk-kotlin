@@ -1,7 +1,12 @@
 # Getting started
 
-The SDK is currently available for the JVM and Android 4.4 and up. Java 8 or higher is required. Android versions below
-Android 8 should use [library desugaring](https://developer.android.com/studio/write/java8-support#library-desugaring).
+The SDK is a Kotlin Multiplatform library available for the JVM, Android 4.4 and up, iOS, JavaScript (Kotlin/JS) and
+WebAssembly (Kotlin/Wasm). On the JVM, Java 8 or higher is required. Android versions below Android 8 should use
+[library desugaring](https://developer.android.com/studio/write/java8-support#library-desugaring).
+
+On the JVM and Android the SDK uses [okhttp](https://square.github.io/okhttp/) as its default HTTP client. On the other
+targets it uses a [Ktor](https://ktor.io/) based client (`jellyfin-api-ktor`), which is also available on the JVM. You
+can provide your own `ApiClientFactory` through `JellyfinOptions` on any platform.
 
 ## Setup
 

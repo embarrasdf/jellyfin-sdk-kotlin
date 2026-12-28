@@ -1,20 +1,20 @@
 package org.jellyfin.sdk.api.client.util
 
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.jellyfin.sdk.api.client.exception.MissingPathVariableException
 import org.jellyfin.sdk.api.client.util.UrlBuilder.buildPath
 import org.jellyfin.sdk.model.DateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import org.jellyfin.sdk.model.serializer.toDateTimeString
 
 public object UrlBuilder {
 	private const val TOKEN_SEPARATOR: Char = '/'
 	private const val TOKEN_BRACKET_OPEN: Char = '{'
 	private const val TOKEN_BRACKET_CLOSE: Char = '}'
+	private val BASE_URL_REGEX = Regex("^https?://[^/?#\\s]+", RegexOption.IGNORE_CASE)
 
 	/**
 	 * Create a complete url based on the [baseUrl] and given parameters.
 	 * Uses [buildPath] to create the path from the [pathTemplate] and [pathParameters].
+	 * @throws IllegalArgumentException if [baseUrl] is not an http or https URL.
 	 */
 	public fun buildUrl(
 		baseUrl: String,
@@ -23,43 +23,44 @@ public object UrlBuilder {
 		queryParameters: Map<String, Any?> = mapOf(),
 		ignorePathParameters: Boolean = false,
 	): String {
-		val url = baseUrl.toHttpUrl()
-		return url.newBuilder().apply {
-			// Replace path variables
-			val (path, pathQuerystring) = buildPath(
-				pathTemplate,
-				pathParameters,
-				ignorePathParameters
-			).extractQuerystring()
+		require(BASE_URL_REGEX.containsMatchIn(baseUrl)) { "Expected an http or https URL with a host but got $baseUrl" }
 
-			// Assign path making sure to remove duplicated slashes between the base and appended path
-			encodedPath("${url.encodedPath.trimEnd('/')}/${path.trimStart('/')}")
-			encodedQuery(pathQuerystring)
+		// Replace path variables
+		val (path, pathQuerystring) = buildPath(
+			pathTemplate,
+			pathParameters,
+			ignorePathParameters
+		).extractQuerystring()
 
-			// Append query parameters
-			queryParameters
-				.filterNot { it.value == null }
-				.map { (key, rawValue) ->
-					// Determine values
-					val values = when (rawValue) {
-						is Collection<*> -> rawValue
-						else -> listOfNotNull(rawValue)
-					}
+		// Assign path making sure to remove duplicated slashes between the base and appended path
+		val fullPath = "${baseUrl.trimEnd(TOKEN_SEPARATOR)}$TOKEN_SEPARATOR${path.trimStart(TOKEN_SEPARATOR)}"
+			.encodePathComponent()
 
-					// Add values
-					for (value in values) {
-						val stringValue = when (value) {
-							is DateTime -> value
-								.atZone(ZoneId.systemDefault())
-								.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+		// Collect the query string from the path template and the query parameters
+		val queryParts = mutableListOf<String>()
+		if (!pathQuerystring.isNullOrEmpty()) queryParts += pathQuerystring
 
-							else -> value.toString()
-						}
-
-						addQueryParameter(key, stringValue)
-					}
+		queryParameters
+			.filterNot { it.value == null }
+			.forEach { (key, rawValue) ->
+				// Determine values
+				val values = when (rawValue) {
+					is Collection<*> -> rawValue
+					else -> listOfNotNull(rawValue)
 				}
-		}.build().toString()
+
+				// Add values
+				for (value in values) {
+					val stringValue = when (value) {
+						is DateTime -> value.toDateTimeString()
+						else -> value.toString()
+					}
+
+					queryParts += "${key.encodeURLQueryComponent()}=${stringValue.encodeURLQueryComponent()}"
+				}
+			}
+
+		return if (queryParts.isEmpty()) fullPath else "$fullPath?${queryParts.joinToString("&")}"
 	}
 
 	public fun buildPath(
