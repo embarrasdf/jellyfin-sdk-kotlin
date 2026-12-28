@@ -100,4 +100,31 @@ class DiscoveryServiceTests : FunSpec({
 		instance.getAddressCandidates("https://demo.jellyfin.org//") shouldContain "https://demo.jellyfin.org"
 		instance.getAddressCandidates("https://demo.jellyfin.org//") shouldNotContain "https://demo.jellyfin.org/"
 	}
+
+	test("getAddressCandidates treats protocol default ports as unspecified") {
+		val instance = getInstance()
+
+		instance.getAddressCandidates("localhost:80") shouldBe instance.getAddressCandidates("localhost")
+		instance.getAddressCandidates("https://localhost:443") shouldBe instance.getAddressCandidates("https://localhost")
+	}
+
+	test("getAddressCandidates returns the same order on all platforms") {
+		getInstance().getAddressCandidates("Demo.Jellyfin.org/stable") shouldBe listOf(
+			"https://demo.jellyfin.org/stable/",
+			"https://demo.jellyfin.org:8096/stable/",
+			"https://demo.jellyfin.org:8920/stable/",
+			"http://demo.jellyfin.org/stable/",
+			"http://demo.jellyfin.org:8096/stable/",
+		)
+	}
+
+	test("getAddressCandidates rejects malformed ipv6 addresses") {
+		val instance = getInstance()
+
+		instance.getAddressCandidates("[1:2:3]").shouldBeEmpty()
+		instance.getAddressCandidates("[1::2::3]").shouldBeEmpty()
+		instance.getAddressCandidates("[1:2:3:4:5:6:7:8:9]").shouldBeEmpty()
+		instance.getAddressCandidates("[::1").shouldBeEmpty()
+		instance.getAddressCandidates("[2001:DB8:0:0:1:0:0:1]") shouldContain "http://[2001:db8::1:0:0:1]"
+	}
 })
